@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import supabase from "../lib/supabase";
 
-const MAX_CLICKS = 10_000;
+const MAX_CLICKS = 10_0000;
 
 const COLORS = [
   "bg-indigo-600",
