@@ -1,0 +1,107 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+const MAX_CLICKS = 10_000;
+
+const COLORS = [
+  "bg-indigo-600",
+  "bg-emerald-500",
+  "bg-pink-500",
+  "bg-orange-500",
+  "bg-cyan-500",
+  "bg-violet-600",
+];
+
+const GIF_SRC = "/sauce/yellow-triangle.gif";
+const STATIC_SRC = "/sauce/statictri.png";
+
+export default function Page() {
+  const [count, setCount] = useState(0);
+  const [colorIndex, setColorIndex] = useState(0);
+  const [mounted, setMounted] = useState(false);
+  const [isClicking, setIsClicking] = useState(false);
+
+  const clickTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  /* ================== LOAD PERSISTED STATE ================== */
+  useEffect(() => {
+    const savedCount = localStorage.getItem("click-count");
+    const savedColor = localStorage.getItem("color-index");
+
+    if (savedCount) setCount(Number(savedCount));
+    if (savedColor) setColorIndex(Number(savedColor));
+
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
+    localStorage.setItem("click-count", count.toString());
+    localStorage.setItem("color-index", colorIndex.toString());
+  }, [count, colorIndex, mounted]);
+
+  const progress = Math.min((count / MAX_CLICKS) * 100, 100);
+
+  /* ================== CLICK HANDLER ================== */
+  const handleClick = () => {
+    setCount((c) => Math.min(c + 1, MAX_CLICKS));
+    setColorIndex((i) => (i + 1) % COLORS.length);
+
+    // mark as active clicking
+    setIsClicking(true);
+
+    // reset inactivity timer
+    if (clickTimeout.current) {
+      clearTimeout(clickTimeout.current);
+    }
+
+    clickTimeout.current = setTimeout(() => {
+      setIsClicking(false);
+    }, 400); // ⏱️ no click for 400ms → static image
+  };
+
+  if (!mounted) return null;
+
+  return (
+    <div
+      onClick={handleClick}
+      className={`relative h-screen w-screen cursor-pointer transition-colors duration-500 ${COLORS[colorIndex]}`}
+    >
+        {/* 🧽 CENTER IMAGE (GIF / STATIC) */}
+    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <div className="w-48 h-48 flex items-center justify-center">
+        <img
+          src={isClicking ? GIF_SRC : STATIC_SRC}
+          alt="spongebob"
+          className="w-full h-full object-contain select-none"
+          draggable={false}
+        />
+      </div>
+    </div>
+
+
+      {/* NAV COUNTER */}
+      <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
+        <div className="relative w-72 h-10 rounded-full bg-white/20 backdrop-blur-md overflow-hidden shadow-lg">
+          <div
+            className="absolute bottom-0 left-0 h-full bg-white/70 transition-all duration-700 ease-out"
+            style={{ width: `${progress}%` }}
+          >
+            <div className="absolute inset-0 opacity-40 animate-wave bg-gradient-to-r from-white/40 to-white/80" />
+          </div>
+          <div className="relative z-10 h-full flex items-center justify-center text-black font-semibold">
+            {count.toLocaleString()} / {MAX_CLICKS.toLocaleString()}
+          </div>
+        </div>
+      </div>
+
+      {/* HINT */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none mt-60">
+        <p className="text-white/70 text-lg tracking-wide">
+          Just Click Lilbro
+        </p>
+      </div>
+    </div>
+  );
+}
